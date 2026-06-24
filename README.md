@@ -1,57 +1,94 @@
-# Cuts & Braids Front-End Application
+# Vora (Campus Hair Booking Platform)
 
-## Overview
-This is the front-end application for **Cuts & Braids**, a campus grooming platform connecting students with barbers and stylists. The application is built using a modern React stack. This document aims to provide backend developers with a clear understanding of the project's structure, mock data usage, and integration points.
+Vora is a full-stack campus grooming platform connecting students with barbers and stylists. This repository contains both the React frontend and the Python Flask backend, integrated with a local SQLite database.
 
 ## Tech Stack
+
+### Frontend
 - **Framework:** React 18+ (Vite)
 - **Language:** TypeScript
-- **Styling:** Tailwind CSS (utility-first, responsive, custom theme config in `tailwind.config.js`)
-- **Animations:** Framer Motion (`motion/react`)
+- **Styling:** Tailwind CSS
+- **Animations:** Framer Motion
 - **Icons:** Lucide React
-- **Routing:** React Router v6
-- **Global State Management:** React Context API (`src/context/AppContext.tsx`)
 
-## Project Structure
-- `/src/pages/`
-  - Contains all route-level components (e.g., `Dashboard.tsx`, `Barbers.tsx`, `Appointments.tsx`, `ProviderProfile.tsx`).
-- `/src/components/ui/`
-  - Reusable UI primitives such as buttons, inputs, logos.
-- `/src/layouts/`
-  - Shared page wrappers like `AuthLayout`, `MainLayout`.
-- `/src/lib/mock.ts`
-  - **IMPORTANT:** This file contains all the static mock data arrays and helper generators (e.g., `generateSchedule()`) that emulate a database.
-- `/src/context/`
-  - AppContext holds a simplified global state for booking operations.
+### Backend
+- **Framework:** Python (Flask)
+- **Database:** SQLite
+- **Authentication:** JWT (Flask-JWT-Extended)
 
-## Mock Data API Boundaries
-For the current iteration, no real backend calls are made. The UI components directly consume arrays from `src/lib/mock.ts` and mutate state via `AppContext.tsx`.
+## Running the App Locally
 
-When connecting the real backend, consider the following data contracts:
+To run the full stack locally, you need to start both the Python backend API and the Vite frontend dev server.
 
-### 1. Appointments
-Currently managed in `AppContext.tsx`. It tracks `{ id, providerId, providerName, service, date, time, status, image }`.
-*Endpoints Needed:*
-- `GET /api/appointments` - Fetch student's upcoming/past appointments.
-- `POST /api/appointments` - Create a booking.
-- `PATCH /api/appointments/:id` - Reschedule or update status (cancelled, completed).
+### 1. Backend Setup
 
-### 2. Providers (Barbers & Stylists)
-Mocked as an array of objects representing both barbers and hairdressers.
-*Endpoints Needed:*
-- `GET /api/providers` - Fetch all providers (with query params for type, filtering, etc.).
-- `GET /api/providers/:id` - Fetch detailed profile.
+The backend serves the API and manages the SQLite database.
 
-### 3. Schedule & Availability
-Provider availability is currently randomized in `generateSchedule()` inside `mock.ts` for demo purposes.
-*Endpoints Needed:*
-- `GET /api/providers/:id/availability` - Must return specific dates and time slots tailored to provider settings/existing appointments.
+1. Open a terminal and navigate to the `backend` directory:
+   ```bash
+   cd backend
+   ```
+2. *(Optional but recommended)* Create and activate a Python virtual environment:
+   ```bash
+   python -m venv venv
+   # On Windows:
+   venv\Scripts\activate
+   # On macOS/Linux:
+   source venv/bin/activate
+   ```
+3. Install the required Python packages:
+   ```bash
+   pip install -r requirements.txt
+   ```
+4. Initialize the SQLite Database with seed data:
+   ```bash
+   python init_db.py
+   ```
+   *This will create a `campus_hair_booking.db` file in the `backend` folder.*
+5. Start the Flask server:
+   ```bash
+   python backend.py
+   ```
+   *The backend will now be running on `http://localhost:5000`.*
 
-### 4. Authentication
-Separate logical paths exist for "Student" vs "Provider" in `Login.tsx` and `Register.tsx`.
-*Endpoints Needed:*
-- Standard JWT or session-based Auth flows (`/api/auth/login`, `/api/auth/register`).
+### 2. Frontend Setup
 
-## How to Work with the Codebase
-- **Replacing Mock Data:** Search for `import { providers }` or usages of `useAppContext` mapped to mock initial states, and replace them with standard fetch hooks, SWR, or React Query.
-- **Styling Rules:** Ensure you reuse the utility classes from Tailwind and `cn()` utility wrapper for applying dynamic classes smoothly. Don't write raw CSS unless absolutely necessary.
+The frontend proxies all API requests (`/api/*`) to the backend running on port `5000`.
+
+1. Open a **new** terminal window and navigate to the `frontend` directory:
+   ```bash
+   cd frontend
+   ```
+2. Install the Node dependencies:
+   ```bash
+   npm install
+   ```
+3. Start the Vite development server:
+   ```bash
+   npm run dev
+   ```
+4. Open your browser to the URL provided by Vite (usually `http://localhost:5173` or `http://localhost:3000`).
+
+## Demo Accounts
+
+The `init_db.py` script automatically provisions several demo accounts you can use to test the different roles:
+
+**Admin Role:**
+- **Email:** `admin@campus.edu`
+- **Password:** `adminpass`
+- *(Admin portal PIN is `0000`)*
+
+**Provider Role (Barber/Stylist):**
+- **Email:** `yinka@campus.edu` (Stylist)
+- **Password:** `pass123`
+
+**Student Role:**
+- **Email:** `temi@campus.edu`
+- **Password:** `pass456`
+
+## Role-Based Architecture
+- **Admin**: Has access to platform statistics and provider approval workflows. Navigates solely via the Admin Portal.
+- **Provider**: Has access to their personal dashboard to view timelines, incoming bookings, and stats. They can also browse their own appointments.
+- **Student**: Has access to the main platform directories (Barbers, Stylists), and can book slots with available providers.
+
+Booked slots are verified against the database, meaning available slots on the UI will dynamically disappear as they are booked.
